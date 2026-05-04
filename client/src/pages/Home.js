@@ -1,10 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import axios from 'axios';
+// import axios from 'axios';
 import PropertyCard from '../components/PropertyCard';
 import './Home.css';
 import Banner from '../components/Banner';
 import PropertyTypeSlider from '../components/PropertyTypeSlider';
-// import SeedPropertiesButton from '../components/SeedButton';
+import api from '../api';
 import { ReactTyped } from "react-typed";
 import BusinessPartners from '../components/BusinessPartners';
 import TestimonialCarousel from '../components/TestimonialCarousel';
@@ -31,13 +31,14 @@ const Home = () => {
  
 
   useEffect(() => {
-  axios.get('http://localhost:5000/api/properties')
-    .then(res => {
-      setProperties(res.data);
-      setFilteredProperties(res.data);
-      setTotalProperties(res.data.length);
-    })
-    .catch(err => console.error(err));
+    // 2. Use 'api' instead of 'axios'
+    api.get('/properties')
+      .then(res => {
+        setProperties(res.data);
+        setFilteredProperties(res.data);
+        setTotalProperties(res.data.length);
+      })
+      .catch(err => console.error(err));
   }, []);
 
 useEffect(() => {

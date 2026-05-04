@@ -1,10 +1,17 @@
 import React, { useState } from "react";
+import { API } from '../config';
 import "bootstrap/dist/css/bootstrap.min.css";
 import "./Gallery.css";
 
 const Gallery = ({ items }) => {
   const [selectedItem, setSelectedItem] = useState(null);
-  const BASE_URL = "http://localhost:5000";
+
+  // Helper to handle both Cloudinary and Local paths
+  const getFullUrl = (path) => {
+    if (!path) return "";
+    if (path.startsWith("http")) return path; // Return Cloudinary URL as is
+    return `${API}${path}`; // Append local backend for old paths
+  };
 
   return (
     <div className="container my-4">
@@ -12,24 +19,17 @@ const Gallery = ({ items }) => {
 
       <div className="gallery">
         {items.map((item, index) => (
-          <div
-            key={index}
-            className="gallery-item"
-            onClick={() => setSelectedItem(item)}
-          >
+          <div key={index} className="gallery-item" onClick={() => setSelectedItem(item)}>
             {item.type === "image" ? (
               <img
-                src={`${BASE_URL}${item.src}`}   // ✅ prepend backend base URL
+                src={getFullUrl(item.src)}
                 alt={`media-${index}`}
                 className="img-fluid rounded shadow-sm"
               />
             ) : (
               <video
-                src={`${BASE_URL}${item.src}`}   // ✅ prepend backend base URL
-                muted
-                loop
-                playsInline
-                autoPlay
+                src={getFullUrl(item.src)}
+                muted loop playsInline autoPlay
                 className="w-100 rounded shadow-sm"
               />
             )}
@@ -37,11 +37,10 @@ const Gallery = ({ items }) => {
         ))}
       </div>
 
-      {/* Modal */}
+      {/* Modal for Zoomed View */}
       {selectedItem && (
         <div
           className="modal fade show d-block"
-          tabIndex="-1"
           style={{ background: "rgba(0,0,0,0.8)" }}
           onClick={() => setSelectedItem(null)}
         >
@@ -49,21 +48,9 @@ const Gallery = ({ items }) => {
             <div className="modal-content bg-transparent mx-auto p-0">
               <div className="modal-body text-center p-0">
                 {selectedItem.type === "image" ? (
-                  <img
-                    src={`${BASE_URL}${selectedItem.src}`}  // ✅
-                    alt="zoomed"
-                    className="img-fluid rounded"
-                  />
+                  <img src={getFullUrl(selectedItem.src)} alt="zoomed" className="img-fluid rounded" />
                 ) : (
-                  <video
-                    src={`${BASE_URL}${selectedItem.src}`}  // ✅
-                    controls
-                    autoPlay
-                    muted
-                    loop
-                    playsInline
-                    className="w-100 rounded"
-                  />
+                  <video src={getFullUrl(selectedItem.src)} controls autoPlay muted loop playsInline className="w-100 rounded" />
                 )}
               </div>
             </div>

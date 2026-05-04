@@ -1,12 +1,20 @@
 import React, { useEffect, useState } from "react";
-import axios from "axios";
+import api from "../api"; // 1. Use your custom api instance
 import { Swiper, SwiperSlide, useSwiper } from "swiper/react";
 import { Navigation } from "swiper/modules";
+import { API } from '../config';
 import "swiper/css";
 import "swiper/css/navigation";
 import "swiper/css/pagination";
 import "./ProjectCard.css";
 import EnquiryModal from "./EnquiryModal";
+
+// Helper to handle both Cloudinary and Local paths
+const getFullUrl = (path) => {
+  if (!path) return "";
+  if (path.startsWith("http")) return path; 
+  return `${API}${path}`; 
+};
 
 export default function ProjectCard() {
   const [projects, setProjects] = useState([]);
@@ -15,8 +23,8 @@ export default function ProjectCard() {
   const [prefillMessage, setPrefillMessage] = useState("");
 
   useEffect(() => {
-    axios
-      .get("http://localhost:5000/api/projects")
+    // 2. Use api.get instead of axios.get
+    api.get("/projects")
       .then((res) => setProjects(res.data))
       .catch((err) => console.error("Error fetching projects:", err));
   }, []);
@@ -25,17 +33,15 @@ export default function ProjectCard() {
     return <div className="text-center py-5">Loading projects...</div>;
   }
 
-  // Called when user clicks "Download Brochure"
   const handleBrochureClick = (brochureUrl, projectTitle) => {
-    setSelectedBrochure(brochureUrl);
+    setSelectedBrochure(getFullUrl(brochureUrl)); // Store full URL
     setPrefillMessage(`I am interested in the brochure for: ${projectTitle}`);
     setShowModal(true);
   };
 
-  // Called after modal submission
   const handleFormSuccess = () => {
     if (selectedBrochure) {
-      window.open(`http://localhost:5000${selectedBrochure}`, "_blank");
+      window.open(selectedBrochure, "_blank"); // Opens full URL (Cloudinary or Local)
       setSelectedBrochure("");
     }
   };
@@ -48,8 +54,6 @@ export default function ProjectCard() {
             <ProjectSlide project={project} onBrochureClick={handleBrochureClick} />
           </SwiperSlide>
         ))}
-
-        {/* Custom Navigation Buttons */}
         <CustomNavButtons />
       </Swiper>
 
@@ -57,31 +61,32 @@ export default function ProjectCard() {
         <EnquiryModal
           onClose={() => setShowModal(false)}
           onSuccess={handleFormSuccess}
-          prefillMessage={prefillMessage} // prefill with project info
+          prefillMessage={prefillMessage}
         />
       )}
     </section>
   );
 }
 
-// 🔹 Single Project Slide Component
 function ProjectSlide({ project, onBrochureClick }) {
   const [currentIndex, setCurrentIndex] = useState(0);
 
+  // Process all images through getFullUrl
+  const projectImages = project.images.map(img => getFullUrl(img));
+
   const prevImage = () => {
-    setCurrentIndex((prev) => (prev === 0 ? project.images.length - 1 : prev - 1));
+    setCurrentIndex((prev) => (prev === 0 ? projectImages.length - 1 : prev - 1));
   };
 
   const nextImage = () => {
-    setCurrentIndex((prev) => (prev === project.images.length - 1 ? 0 : prev + 1));
+    setCurrentIndex((prev) => (prev === projectImages.length - 1 ? 0 : prev + 1));
   };
 
   return (
     <div className="project-card d-flex flex-column flex-lg-row">
-      {/* Left Side - Image Carousel */}
       <div className="image-container mx-auto" style={{ maxWidth: "350px" }}>
         <img
-          src={`http://localhost:5000${project.images[currentIndex]}`}
+          src={projectImages[currentIndex]} // Correct URL
           alt={project.title}
           className="img-fluid"
         />
@@ -89,7 +94,7 @@ function ProjectSlide({ project, onBrochureClick }) {
         <button className="nav-btn right" onClick={nextImage}>❯</button>
 
         <div className="dots">
-          {project.images.map((_, index) => (
+          {projectImages.map((_, index) => (
             <span
               key={index}
               className={index === currentIndex ? "dot active" : "dot"}
@@ -99,7 +104,6 @@ function ProjectSlide({ project, onBrochureClick }) {
         </div>
       </div>
 
-      {/* Right Side - Project Details */}
       <div className="details-container py-4 ps-lg-5 ms-lg-5">
         <h2>{project.title}</h2>
         <h3>{project.subtitle}</h3>
@@ -141,10 +145,8 @@ function ProjectSlide({ project, onBrochureClick }) {
   );
 }
 
-// 🔹 Custom Swiper Navigation Buttons
 function CustomNavButtons() {
   const swiper = useSwiper();
-
   return (
     <div className="custom-nav-buttons text-center mt-3">
       <button className="btn btn-outline-dark mx-2" onClick={() => swiper.slidePrev()}>

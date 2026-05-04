@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import "bootstrap/dist/css/bootstrap.min.css";
 import { useNavigate } from "react-router-dom";
+import api from "../api"; // Using your custom api utility
 
 const AddProject = ({ editId, initialData, setEditId }) => {
   const navigate = useNavigate();
@@ -29,15 +30,15 @@ const AddProject = ({ editId, initialData, setEditId }) => {
         features: initialData.features
           ? initialData.features.join(", ")
           : "",
-        images: [],
+        images: [], // Keep empty to allow new uploads
         brochure: null,
         whatsappNumber: initialData.whatsappNumber || "",
         email: initialData.email || "",
       });
     }
-    if (formRef.current) {
-    formRef.current.scrollIntoView({ behavior: "smooth", block: "start" });
-   }
+    if (formRef.current && initialData) {
+      formRef.current.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
 
   }, [initialData]);
 
@@ -70,30 +71,34 @@ const AddProject = ({ editId, initialData, setEditId }) => {
       fd.append("whatsappNumber", formData.whatsappNumber);
       fd.append("email", formData.email);
 
-      // images
+      // Append multiple images
       formData.images.forEach((file) => fd.append("images", file));
 
-      // brochure
+      // Append brochure
       if (formData.brochure) {
         fd.append("brochure", formData.brochure);
       }
 
       let res;
       if (editId) {
-        res = await fetch(`http://localhost:5000/api/projects/${editId}`, {
-          method: "PUT",
-          body: fd,
+        // Use api utility for PUT
+        res = await api.put(`/projects/${editId}`, fd, {
+          headers: { "Content-Type": "multipart/form-data" }
         });
       } else {
-        res = await fetch("http://localhost:5000/api/projects", {
-          method: "POST",
-          body: fd,
+        // Use api utility for POST
+        res = await api.post("/projects", fd, {
+          headers: { "Content-Type": "multipart/form-data" }
         });
       }
 
-      if (res.ok) {
+      // api (axios) returns status
+      if (res.status === 200 || res.status === 201) {
         alert(editId ? "Project updated successfully!" : "Project added successfully!");
-        setEditId(null);
+        
+        // Reset state
+        if (setEditId) setEditId(null);
+        
         setFormData({
           title: "",
           subtitle: "",
@@ -104,136 +109,64 @@ const AddProject = ({ editId, initialData, setEditId }) => {
           whatsappNumber: "",
           email: "",
         });
-            if (!editId) {
-                navigate("/");   // ✅ navigate only on Add
-            }      } 
-        else {
-        alert("Failed to save project");
-      }
+
+        if (!editId) {
+          navigate("/"); 
+        }      
+      } 
     } catch (err) {
-      console.error(err);
-      alert("Error submitting project");
+      console.error("Project submission error:", err);
+      alert("Error submitting project. Check console.");
     } finally {
       setSubmitting(false);
     }
   };
 
   return (
-<div className="container-fluid pt-5 property-form" ref={formRef}>
+    <div className="container-fluid pt-5 property-form" ref={formRef}>
       <h2 className="mb-4 text-center text-dark mt-4">
         {editId ? "Edit Project" : "Add New Project"}
       </h2>
 
       <form onSubmit={handleSubmit} className="container bg-form p-3 rounded">
         <div className="row g-3">
-          {/* Title */}
           <div className="col-md-6">
-            <input
-              type="text"
-              name="title"
-              placeholder="Project Title"
-              value={formData.title}
-              onChange={handleChange}
-              required
-              className="form-control"
-            />
+            <input type="text" name="title" placeholder="Project Title" value={formData.title} onChange={handleChange} required className="form-control" />
           </div>
 
-          {/* Subtitle */}
           <div className="col-md-6">
-            <input
-              type="text"
-              name="subtitle"
-              placeholder="Subtitle"
-              value={formData.subtitle}
-              onChange={handleChange}
-              className="form-control"
-            />
+            <input type="text" name="subtitle" placeholder="Subtitle" value={formData.subtitle} onChange={handleChange} className="form-control" />
           </div>
 
-          {/* Description */}
           <div className="col-12">
-            <textarea
-              name="description"
-              placeholder="Description"
-              value={formData.description}
-              onChange={handleChange}
-              className="form-control"
-              rows={3}
-              required
-            ></textarea>
+            <textarea name="description" placeholder="Description" value={formData.description} onChange={handleChange} className="form-control" rows={3} required></textarea>
           </div>
 
-          {/* Features */}
           <div className="col-12">
-            <textarea
-              name="features"
-              placeholder="Enter features separated by commas"
-              value={formData.features}
-              onChange={handleChange}
-              className="form-control"
-              rows={2}
-            ></textarea>
+            <textarea name="features" placeholder="Enter features separated by commas" value={formData.features} onChange={handleChange} className="form-control" rows={2}></textarea>
           </div>
 
-          {/* Images */}
           <div className="col-md-6">
-            <input
-              type="file"
-              name="images"
-              accept="image/*"
-              multiple
-              onChange={handleFileChange}
-              className="form-control"
-            />
+            <label className="form-label small text-muted">Project Images</label>
+            <input type="file" name="images" accept="image/*" multiple onChange={handleFileChange} className="form-control" />
           </div>
 
-          {/* Brochure */}
           <div className="col-md-6">
-            <input
-              type="file"
-              name="brochure"
-              accept=".pdf,.doc,.docx"
-              onChange={handleFileChange}
-              className="form-control"
-            />
+            <label className="form-label small text-muted">Brochure (PDF/DOC)</label>
+            <input type="file" name="brochure" accept=".pdf,.doc,.docx" onChange={handleFileChange} className="form-control" />
           </div>
 
-          {/* WhatsApp Number */}
           <div className="col-md-6">
-            <input
-              type="text"
-              name="whatsappNumber"
-              placeholder="WhatsApp Number"
-              value={formData.whatsappNumber}
-              onChange={handleChange}
-              className="form-control"
-            />
+            <input type="text" name="whatsappNumber" placeholder="WhatsApp Number (e.g. 91...)" value={formData.whatsappNumber} onChange={handleChange} className="form-control" />
           </div>
 
-          {/* Email */}
           <div className="col-md-6">
-            <input
-              type="email"
-              name="email"
-              placeholder="Contact Email"
-              value={formData.email}
-              onChange={handleChange}
-              className="form-control"
-            />
+            <input type="email" name="email" placeholder="Contact Email" value={formData.email} onChange={handleChange} className="form-control" />
           </div>
 
           <div className="col-12 text-center mb-5">
-            <button
-              type="submit"
-              disabled={submitting}
-              className="btn btn-primary px-5"
-            >
-              {submitting
-                ? "Submitting..."
-                : editId
-                ? "Update Project"
-                : "Add Project"}
+            <button type="submit" disabled={submitting} className="btn btn-primary px-5">
+              {submitting ? "Submitting..." : (editId ? "Update Project" : "Add Project")}
             </button>
           </div>
         </div>

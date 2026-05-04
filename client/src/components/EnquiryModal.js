@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import './EnquiryModal.css';
+import { API } from '../config'
 
 const EnquiryModal = ({ onClose, onSuccess, prefillMessage }) => {
   const [formData, setFormData] = useState({
@@ -19,7 +20,7 @@ const EnquiryModal = ({ onClose, onSuccess, prefillMessage }) => {
     e.preventDefault();
     setSubmitting(true);
     try {
-      await fetch('http://localhost:5000/api/enquiry', {
+      await fetch(`${API}/api/enquiry`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(formData),

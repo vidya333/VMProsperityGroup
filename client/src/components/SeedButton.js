@@ -1,10 +1,11 @@
 import React from 'react';
+import { API } from '../config';
 import axios from 'axios';
 
 const SeedPropertiesButton = () => {
   const seedProperties = async () => {
     try {
-      const response = await axios.post('http://localhost:5000/api/seed-properties');
+      const response = await axios.post(`${API}/api/seed-properties`);
       alert(response.data.message);
     } catch (err) {
       alert('Failed to seed properties');

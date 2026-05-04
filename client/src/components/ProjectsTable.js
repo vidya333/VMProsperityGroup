@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
-import axios from "axios";
+import { API } from '../config';
+import api from "../api"; // Using your custom api utility
 
 const ProjectsTable = ({ onEdit }) => {
   const [projects, setProjects] = useState([]);
@@ -13,7 +14,8 @@ const ProjectsTable = ({ onEdit }) => {
 
   const fetchProjects = async () => {
     try {
-      const res = await axios.get("http://localhost:5000/api/projects");
+      // Replaced direct axios with api instance
+      const res = await api.get("/projects");
       setProjects(res.data);
     } catch (error) {
       console.error("Error fetching projects:", error);
@@ -23,11 +25,19 @@ const ProjectsTable = ({ onEdit }) => {
   const handleDelete = async (id) => {
     if (!window.confirm("Are you sure you want to delete this project?")) return;
     try {
-      await axios.delete(`http://localhost:5000/api/projects/${id}`);
+      // Replaced direct axios with api instance
+      await api.delete(`/projects/${id}`);
       setProjects((prev) => prev.filter((p) => p._id !== id));
     } catch (error) {
       console.error("Error deleting project:", error);
     }
+  };
+
+  // Helper to handle both Cloudinary and Local paths for the table preview
+  const getFullUrl = (path) => {
+    if (!path) return "";
+    if (path.startsWith("http")) return path; 
+    return `${API}${path}`; 
   };
 
   // Filter projects based on search term
@@ -53,7 +63,6 @@ const ProjectsTable = ({ onEdit }) => {
         <p className="mb-0 text-dark">Total Projects: {filteredProjects.length}</p>
       </div>
 
-      {/* Search bar */}
       <div className="mb-3">
         <input
           type="text"
@@ -104,7 +113,7 @@ const ProjectsTable = ({ onEdit }) => {
                  <td>
                     {project.images && project.images.length > 0 ? (
                         <img
-                        src={`http://localhost:5000${project.images[0]}`} 
+                        src={getFullUrl(project.images[0])} 
                         alt="main"
                         style={{ width: "50px", height: "50px", objectFit: "cover" }}
                         />
@@ -127,7 +136,7 @@ const ProjectsTable = ({ onEdit }) => {
                       onClick={() => handleDelete(project._id)}
                       title="Delete"
                     >
-                      <i className="bi bi-trash"></i>
+                     <i className="bi bi-trash"></i>
                     </button>
                   </td>
                 </tr>
@@ -143,7 +152,6 @@ const ProjectsTable = ({ onEdit }) => {
         </table>
       </div>
 
-      {/* Pagination controls */}
       {totalPages > 1 && (
         <div className="d-flex justify-content-center mt-3">
           <nav>

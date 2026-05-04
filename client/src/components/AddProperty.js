@@ -1,42 +1,27 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react'; // Added useRef
 import 'bootstrap/dist/css/bootstrap.min.css'; 
 import { useNavigate } from 'react-router-dom';
 import './AddProperty.css';
 import PropertyTable from './PropertyTable';
 import AddProject from './AddProject';
 import ProjectsTable from './ProjectsTable';
-import axios from 'axios';
+import api from "../api"; // Using your custom api utility
 import GalleryUpload from './GalleryUpload';
 
 const AddProperty = () => {
   const navigate = useNavigate();
+  const formRef = useRef(null); // Reference for smooth scrolling
 
   const [formData, setFormData] = useState({
-    title: '',
-    location: '',
-    price: '',
-    rent: '',
-    description: '',
-    images: '',
-    imageUrl: '',
-    brokerName: '',
-    brokerEmail: '',
-    brokerPhone: '',
-    type: '',
-    imageFile: null,
-    // new fields
-    flatType: '',
-    availableFor: '',
-    deposit: '',
-    carpetArea: '',
-    parking: '',
-    furnished: '',
-    facing: '',
-    locationPin: ''
+    title: '', location: '', price: '', rent: '', description: '',
+    brokerName: '', brokerEmail: '', brokerPhone: '', type: '',
+    imageFiles: [], // Use this for multiple uploads
+    flatType: '', availableFor: '', deposit: '',
+    carpetArea: '', parking: '', furnished: '', facing: '', locationPin: ''
   });
 
   const [submitting, setSubmitting] = useState(false);
-  const [editId, setEditId] = useState(null); // ✅ track edit mode
+  const [editId, setEditId] = useState(null);
 
   const propertyTypes = [
     { type: "residential-apartment", label: "Residential Apartment" },
@@ -53,119 +38,107 @@ const AddProperty = () => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
   };
 
+  // Logic matched with AddProject.js
   const handleSubmit = async (e) => {
-  e.preventDefault();
-  setSubmitting(true);
+    e.preventDefault();
+    setSubmitting(true);
 
-  try {
-    const fd = new FormData();
+    try {
+      const fd = new FormData();
 
-    // Append only non-empty values
-    Object.keys(formData).forEach((key) => {
-      if (formData[key] !== '' && formData[key] !== null && formData[key] !== undefined) {
-        if (key === "imageFiles" && formData.imageFiles?.length > 0) {
-          formData.imageFiles.forEach(file => fd.append("images", file));
-        } else if (key !== "imageFiles") {
-          fd.append(key, formData[key]);
+      // Append all text fields
+      Object.keys(formData).forEach((key) => {
+        if (key !== "imageFiles") {
+          if (formData[key] !== '' && formData[key] !== null && formData[key] !== undefined) {
+            fd.append(key, formData[key]);
+          }
         }
+      });
+
+      // Append multiple images for Cloudinary (Matches Project logic)
+      if (formData.imageFiles && formData.imageFiles.length > 0) {
+        formData.imageFiles.forEach(file => {
+          fd.append("images", file); 
+        });
       }
-    });
 
-    let res;
-    if (editId) {
-      res = await fetch(`http://localhost:5000/api/properties/${editId}`, {
-        method: "PUT",
-        body: fd
-      });
-    } else {
-      res = await fetch("http://localhost:5000/api/properties", {
-        method: "POST",
-        body: fd
-      });
+      let res;
+      if (editId) {
+        res = await api.put(`/properties/${editId}`, fd, {
+          headers: { "Content-Type": "multipart/form-data" }
+        });
+      } else {
+        res = await api.post("/properties", fd, {
+          headers: { "Content-Type": "multipart/form-data" }
+        });
+      }
+
+      // Axios returns status
+      if (res.status === 200 || res.status === 201) {
+        alert(editId ? "Property updated successfully!" : "Property added successfully!");
+        setEditId(null);
+        resetForm();
+        if (!editId) navigate('/'); // Navigate only on new Add
+      }
+    } catch (err) {
+      console.error("Submission error:", err);
+      alert("Error submitting property");
+    } finally {
+      setSubmitting(false);
     }
-
-    if (res.ok) {
-      alert(editId ? "Property updated successfully!" : "Property added successfully!");
-      setEditId(null);
-      setFormData({
-        title: '',
-        location: '',
-        price: '',
-        rent: '',
-        description: '',
-        images: '',
-        imageUrl: '',
-        brokerName: '',
-        brokerEmail: '',
-        brokerPhone: '',
-        type: '',
-        imageFile: null,
-        flatType: '',
-        availableFor: '',
-        deposit: '',
-        carpetArea: '',
-        parking: '',
-        furnished: '',
-        facing: '',
-        locationPin: ''
-      });
-      navigate('/');
-    } else {
-      alert("Failed to save property");
-    }
-  } catch (err) {
-    console.error(err);
-    alert("Error submitting property");
-  } finally {
-    setSubmitting(false);
-  }
-};
-
-
-  const handleEditProperty = (property) => {
-    setEditId(property._id); // ✅ set ID to update
-    setFormData({
-      title: property.title || '',
-      location: property.location || '',
-      price: property.price || '',
-      rent: property.rent || '',
-      description: property.description || '',
-      images: property.images || '',
-      imageUrl: property.imageUrl || '',
-      brokerName: property.brokerName || '',
-      brokerEmail: property.brokerEmail || '',
-      brokerPhone: property.brokerPhone || '',
-      type: property.type || '',
-      imageFile: null 
-    });
-    window.scrollTo({ top: 0, behavior: 'smooth' }); 
   };
 
-// For Projects
+  const resetForm = () => {
+    setFormData({
+      title: '', location: '', price: '', rent: '', description: '',
+      brokerName: '', brokerEmail: '', brokerPhone: '', type: '',
+      imageFiles: [], flatType: '', availableFor: '', deposit: '',
+      carpetArea: '', parking: '', furnished: '', facing: '', locationPin: ''
+    });
+  };
 
-const [projectEditId, setProjectEditId] = useState(null);
-const [projectFormData, setProjectFormData] = useState(null);
+  const handleEditProperty = (property) => {
+    setEditId(property._id);
+    setFormData({
+      ...property,
+      imageFiles: [] // Keep empty to allow user to add fresh images
+    });
+    // Smooth scroll exactly like AddProject
+    if (formRef.current) {
+      formRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
 
-const handleEditProject = (project) => {
-  setProjectEditId(project._id);
-  setProjectFormData(project); 
-  window.scrollTo({ top: 0, behavior: "smooth" });
-};
-// Media
-const [items, setItems] = useState([]);
+  // Projects Management
+  const [projectEditId, setProjectEditId] = useState(null);
+  const [projectFormData, setProjectFormData] = useState(null);
+
+  const handleEditProject = (project) => {
+    setProjectEditId(project._id);
+    setProjectFormData(project);
+    // Scrolling handled inside AddProject component
+  };
+
+  // Media Management
+  const [items, setItems] = useState([]);
 
   useEffect(() => {
     fetchMedia();
   }, []);
 
   const fetchMedia = async () => {
-    const res = await axios.get("http://localhost:5000/api/media");
-    setItems(res.data);
+    try {
+      const res = await api.get("/media");
+      setItems(res.data);
+    } catch (err) {
+      console.error("Error fetching media:", err);
+    }
   };
 
   const handleUpload = (newMedia) => {
     setItems([newMedia, ...items]); 
   };
+
 
   return (
     <div className="container-fluid pt-5 property-form">
@@ -430,7 +403,7 @@ const [items, setItems] = useState([]);
       <h4 className='text-dark mt-5'>Upload photos in Gallery</h4>
       <GalleryUpload onUpload={handleUpload} />
 
-\    </div>
+    </div>
   );
 };
 

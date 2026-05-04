@@ -1,5 +1,6 @@
 const Project = require("../models/Project");
-//GET projects
+
+// GET all projects
 exports.getProjects = async (req, res) => {
   try {
     const projects = await Project.find();
@@ -9,24 +10,26 @@ exports.getProjects = async (req, res) => {
     res.status(500).json({ message: "Error fetching projects" });
   }
 };
-//ADD project
+
+// ADD project (Cloudinary Updated)
 exports.createProject = async (req, res) => {
   try {
     const { title, subtitle, description, features, whatsappNumber, email } = req.body;
 
-    // handle features string vs array
+    // Handle features string vs array
     let featuresArray = features;
     if (typeof features === "string") {
       featuresArray = features.split(",").map(f => f.trim());
     }
 
-    // Extract file paths
-    const imagePaths = req.files["images"]
-      ? req.files["images"].map(file => `/uploads/${file.filename}`)
+    // Use .path for Cloudinary URLs (multiple images)
+    const imagePaths = req.files && req.files["images"]
+      ? req.files["images"].map(file => file.path) 
       : [];
 
-    const brochurePath = req.files["brochure"]
-      ? `/uploads/${req.files["brochure"][0].filename}`
+    // Use .path for Cloudinary URL (single brochure)
+    const brochurePath = req.files && req.files["brochure"]
+      ? req.files["brochure"][0].path 
       : null;
 
     const newProject = new Project({
@@ -43,29 +46,29 @@ exports.createProject = async (req, res) => {
     await newProject.save();
     res.status(201).json(newProject);
   } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: "Error creating project" });
+    console.error("Cloudinary Upload Error:", error);
+    res.status(500).json({ message: "Error creating project", error: error.message });
   }
 };
-// UPDATE project
+
+// UPDATE project (Cloudinary Updated)
 exports.updateProject = async (req, res) => {
   try {
     const { id } = req.params;
     const { title, subtitle, description, features, whatsappNumber, email } = req.body;
 
-    // handle features string vs array
     let featuresArray = features;
     if (typeof features === "string") {
       featuresArray = features.split(",").map(f => f.trim());
     }
 
-    // handle updated images (if new files are uploaded)
+    // Handle updated images from Cloudinary
     const imagePaths = req.files && req.files["images"]
-      ? req.files["images"].map(file => `/uploads/${file.filename}`)
+      ? req.files["images"].map(file => file.path)
       : undefined;
 
     const brochurePath = req.files && req.files["brochure"]
-      ? `/uploads/${req.files["brochure"][0].filename}`
+      ? req.files["brochure"][0].path
       : undefined;
 
     const updatedProject = await Project.findByIdAndUpdate(
@@ -75,7 +78,7 @@ exports.updateProject = async (req, res) => {
         subtitle,
         description,
         features: featuresArray,
-        ...(imagePaths ? { images: imagePaths } : {}),  // update only if new images uploaded
+        ...(imagePaths ? { images: imagePaths } : {}),
         ...(brochurePath ? { brochure: brochurePath } : {}),
         whatsappNumber,
         email,
@@ -94,6 +97,8 @@ exports.updateProject = async (req, res) => {
 exports.deleteProject = async (req, res) => {
   try {
     const { id } = req.params;
+    // Note: This deletes the record from MongoDB. 
+    // To delete files from Cloudinary too, you would use cloudinary.uploader.destroy()
     await Project.findByIdAndDelete(id);
     res.json({ message: "Project deleted successfully" });
   } catch (error) {

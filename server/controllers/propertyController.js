@@ -33,12 +33,14 @@ const getRelatedByType = async (req, res) => {
   }
 };
 
+// CREATE Property (Cloudinary Updated)
 const createProperty = async (req, res) => {
   try {
     let uploadedImages = [];
 
     if (req.files && req.files.length > 0) {
-      uploadedImages = req.files.map(file => `${req.protocol}://${req.get('host')}/uploads/${file.filename}`);
+      // Use .path for direct Cloudinary URLs
+      uploadedImages = req.files.map(file => file.path);
     }
 
     const property = new Property({
@@ -50,7 +52,6 @@ const createProperty = async (req, res) => {
       images: uploadedImages,
       imageUrl: uploadedImages[0] || ''
     });
-
 
     await property.save();
     res.status(201).json({ message: 'Property created successfully', property });
@@ -76,6 +77,7 @@ const deleteProperty = async (req, res) => {
   }
 };
 
+// UPDATE Property (Cloudinary Updated)
 const updateProperty = async (req, res) => {
   try {
     const { id } = req.params;
@@ -85,7 +87,8 @@ const updateProperty = async (req, res) => {
     let uploadedImages = oldProperty.images;
 
     if (req.files && req.files.length > 0) {
-      uploadedImages = req.files.map(file => `${req.protocol}://${req.get('host')}/uploads/${file.filename}`);
+      // Replace old images with new Cloudinary URLs if new files are uploaded
+      uploadedImages = req.files.map(file => file.path);
     }
 
     const updated = await Property.findByIdAndUpdate(
@@ -101,7 +104,6 @@ const updateProperty = async (req, res) => {
       },
       { new: true }
     );
-
 
     res.json({ message: 'Property updated successfully', property: updated });
   } catch (err) {

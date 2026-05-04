@@ -1,8 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
+import api from '../api'; 
 import EnquiryModal from '../components/EnquiryModal'; 
 import { Swiper, SwiperSlide } from "swiper/react";
 import "swiper/css";
+import { API } from '../config';
 import "swiper/css/navigation";
 import { Navigation } from "swiper/modules";
 import './PropertyDetailPage.css';
@@ -22,26 +24,37 @@ const PropertyDetailPage = () => {
   const [property, setProperty] = useState(null);
   const [related, setRelated] = useState([]);
   const [showModal, setShowModal] = useState(false);
-  const [mainImage, setMainImage] = useState(""); // <-- main image state
+  const [mainImage, setMainImage] = useState("");
+
+  // 2. Helper to handle both Cloudinary and Local paths
+  const getFullUrl = (path) => {
+    if (!path) return "";
+    if (path.startsWith("http")) return path; 
+    return `${API}${path}`; 
+  };
 
   useEffect(() => {
     const fetchProperty = async () => {
       try {
-        const res = await fetch(`http://localhost:5000/api/properties/${id}`);
-        const data = await res.json();
+        // 3. Use api instance (automatically handles http://localhost:5000/api)
+        const res = await api.get(`/properties/${id}`);
+        const data = res.data;
         setProperty(data);
 
         if (data?.type) {
-          const rel = await fetch(`http://localhost:5000/api/properties?type=${encodeURIComponent(data.type)}`);
-          const relData = await rel.json();
-          setRelated(relData.filter(p => p._id !== data._id).slice(0,6));
+          const relRes = await api.get(`/properties?type=${encodeURIComponent(data.type)}`);
+          setRelated(relRes.data.filter(p => p._id !== data._id).slice(0, 6));
         }
 
-        const imagesArr = Array.isArray(data.images) && data.images.length ? data.images : (data.imageUrl ? [data.imageUrl] : []);
-        if (imagesArr.length) setMainImage(imagesArr[0]); // set first image as default
+        // Process images through Smart Path logic
+        const imagesArr = Array.isArray(data.images) && data.images.length 
+          ? data.images 
+          : (data.imageUrl ? [data.imageUrl] : []);
+        
+        if (imagesArr.length) setMainImage(getFullUrl(imagesArr[0]));
 
       } catch (err) {
-        console.error(err);
+        console.error("Error fetching property details:", err);
       }
     };
     fetchProperty();
@@ -49,32 +62,40 @@ const PropertyDetailPage = () => {
 
   if (!property) return <div className="container">Loading…</div>;
 
-  const images = Array.isArray(property.images) && property.images.length ? property.images : (property.imageUrl ? [property.imageUrl] : []);
+  // Process all gallery images for the thumb selection
+  const images = Array.isArray(property.images) && property.images.length 
+    ? property.images 
+    : (property.imageUrl ? [property.imageUrl] : []);
 
   return (
     <div className="property-detail container mt-5 pt-5">
       <div className="detail-top">
         <div className="prop-gallery">
+          {/* Main Image View */}
           <img src={mainImage} alt={property.title} className="main-img" loading="lazy" />
+          
           <div className="thumbs">
-            {images.map((src, i) => (
-              <img 
-                key={i} 
-                src={src} 
-                alt={`${property.title} ${i}`} 
-                className={`thumb ${src === mainImage ? 'active' : ''}`} 
-                loading="lazy"
-                onClick={() => setMainImage(src)} 
-                style={{ cursor: 'pointer' }}
-              />
-            ))}
+            {images.map((src, i) => {
+              const fullSrc = getFullUrl(src); // Convert to full URL
+              return (
+                <img 
+                  key={i} 
+                  src={fullSrc} 
+                  alt={`${property.title} ${i}`} 
+                  className={`thumb ${fullSrc === mainImage ? 'active' : ''}`} 
+                  loading="lazy"
+                  onClick={() => setMainImage(fullSrc)} 
+                  style={{ cursor: 'pointer' }}
+                />
+              );
+            })}
           </div>
         </div>
 
         <div className="summary">
           <h1>{property.title}</h1>
           <p className="location h4 text-secondary">Located in {property.location}</p>
-         <div className="ratio ratio-16x9">
+          <div className="ratio ratio-16x9">
             <iframe
               title="view on map"
               className="rounded"
@@ -86,33 +107,32 @@ const PropertyDetailPage = () => {
           </div>
 
           <div className="actions">
-              <a
-                className="btn whatsapp"
-                href={`https://wa.me/${property.brokerPhone}?text=${encodeURIComponent(`Hi, I'm interested in "${property.title}" (${property.location}). Could you share more details?`)}`}
-                target="_blank" rel="noopener noreferrer"
-              >WhatsApp</a>
+            <a
+              className="btn whatsapp"
+              href={`https://wa.me/${property.brokerPhone}?text=${encodeURIComponent(`Hi, I'm interested in "${property.title}" (${property.location}). Could you share more details?`)}`}
+              target="_blank" rel="noopener noreferrer"
+            >WhatsApp</a>
 
-              <a
-                className="btn email"
-                href={`mailto:${property.brokerEmail}?subject=Enquiry about ${encodeURIComponent(property.title)}&body=Hi, I'm interested in ${property.title} at ${property.location}.`}
-                target="_blank" rel="noopener noreferrer"
-              >Email</a>
+            <a
+              className="btn email"
+              href={`mailto:${property.brokerEmail}?subject=Enquiry about ${encodeURIComponent(property.title)}&body=Hi, I'm interested in ${property.title} at ${property.location}.`}
+              target="_blank" rel="noopener noreferrer"
+            >Email</a>
 
-              <a className="btn call btn-warning" href={`tel:${property.brokerPhone}`}>Call</a>
+            <a className="btn call btn-warning" href={`tel:${property.brokerPhone}`}>Call</a>
 
-              <button className="btn primary" onClick={() => setShowModal(true)}>Enquire / Schedule Visit</button>
-            </div>
-          
+            <button className="btn primary" onClick={() => setShowModal(true)}>Enquire / Schedule Visit</button>
+          </div>
         </div>
       </div>
 
       <div className="detail-body d-flex flex-wrap gap-5 mt-5">
         <span>
           <h3>Overview</h3>
-            <p className='mb-0'>{property.description}</p>
-            <p className="price mb-0">Price: ₹{formatPrice(property.price)}</p>
-            <p className="rent mb-0">Rent: ₹{property.rent ? formatPrice(property.rent) : 'N/A'}</p>
-            <p className="type mb-0">Type: {property.type}</p>
+          <p className='mb-0'>{property.description}</p>
+          <p className="price mb-0">Price: ₹{formatPrice(property.price)}</p>
+          <p className="rent mb-0">Rent: ₹{property.rent ? formatPrice(property.rent) : 'N/A'}</p>
+          <p className="type mb-0">Type: {property.type}</p>
         </span>
         <span>
           <h4 className='my-2'>Key Features</h4>
@@ -124,37 +144,32 @@ const PropertyDetailPage = () => {
             <li>Facing: {property.facing || '—'}</li>
           </ul>
         </span>
-
       </div>
 
       {related.length > 0 && (
-          <section className="related my-4">
-            <h4 className='my-4'>Similar properties</h4>
-            <Swiper
-              modules={[Navigation]}
-              spaceBetween={16}
-              navigation={{
-                nextEl: ".custom-next",
-                prevEl: ".custom-prev",
-              }}
-              breakpoints={{
-                320: { slidesPerView: 1 },
-                576: { slidesPerView: 2 },
-                768: { slidesPerView: 3 },
-                992: { slidesPerView: 4 },
-              }}
-            >
-              {related.map(p => (
-                <SwiperSlide key={p._id}>
-                  <PropertyCard property={p} />
-                </SwiperSlide>
-              ))}
-            </Swiper>
-          </section>
-        )}
+        <section className="related my-4">
+          <h4 className='my-4'>Similar properties</h4>
+          <Swiper
+            modules={[Navigation]}
+            spaceBetween={16}
+            navigation
+            breakpoints={{
+              320: { slidesPerView: 1 },
+              576: { slidesPerView: 2 },
+              768: { slidesPerView: 3 },
+              992: { slidesPerView: 4 },
+            }}
+          >
+            {related.map(p => (
+              <SwiperSlide key={p._id}>
+                <PropertyCard property={p} />
+              </SwiperSlide>
+            ))}
+          </Swiper>
+        </section>
+      )}
 
-
-       {showModal && <EnquiryModal onClose={() => setShowModal(false)} prefill={{ propertyId: property._id, propertyTitle: property.title }} />}
+      {showModal && <EnquiryModal onClose={() => setShowModal(false)} prefill={{ propertyId: property._id, propertyTitle: property.title }} />}
     </div>
   );
 };

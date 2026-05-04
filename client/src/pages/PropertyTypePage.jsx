@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
+import api from "../api"; // Use your custom api instance
 import PropertyCard from "../components/PropertyCard";
 
 const PropertyTypePage = () => {
@@ -8,7 +9,7 @@ const PropertyTypePage = () => {
   const [searchQuery, setSearchQuery] = useState("");
   const [priceRange, setPriceRange] = useState("");
   const [rentRange, setRentRange] = useState("");
-  const [bhkFilter, setBhkFilter] = useState(""); // NEW STATE
+  const [bhkFilter, setBhkFilter] = useState("");
   const [filteredProperties, setFilteredProperties] = useState([]);
 
   const decodedType = typeSlug;
@@ -16,9 +17,9 @@ const PropertyTypePage = () => {
   useEffect(() => {
     const fetchProperties = async () => {
       try {
-        const response = await fetch("http://localhost:5000/api/properties");
-        const data = await response.json();
-        setProperties(data);
+        // Updated to use the 'api' instance
+        const response = await api.get("/properties");
+        setProperties(response.data);
       } catch (error) {
         console.error("Error fetching properties:", error);
       }
@@ -26,7 +27,7 @@ const PropertyTypePage = () => {
     fetchProperties();
   }, []);
 
-  // Apply filters every time something changes
+  // Apply filters logic stays the same
   useEffect(() => {
     const filtered = properties.filter((property) => {
       const matchesType = property.type === decodedType;
@@ -110,7 +111,6 @@ const PropertyTypePage = () => {
           </select>
         </div>
 
-        {/* NEW BHK Filter */}
         <div className="col-lg-2 mb-2">
           <select
             value={bhkFilter}
@@ -133,7 +133,7 @@ const PropertyTypePage = () => {
               setSearchQuery("");
               setPriceRange("");
               setRentRange("");
-              setBhkFilter(""); // reset bhk filter also
+              setBhkFilter(""); 
             }}
           >
             Clear Filters
@@ -141,11 +141,11 @@ const PropertyTypePage = () => {
         </div>
       </div>
 
-      {/* Property Grid */}
       <div className="row">
         {filteredProperties.length > 0 ? (
           filteredProperties.map((property) => (
             <div key={property._id} className="col-md-4 mb-4">
+              {/* This component already has the Smart Path logic */}
               <PropertyCard property={property} />
             </div>
           ))

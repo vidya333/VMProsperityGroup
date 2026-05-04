@@ -1,23 +1,29 @@
 import React, { useState, useEffect } from "react";
-import axios from "axios";
+import { API } from '../config';
+import api from "../api"; // Updated path to match your other files
 
 const GalleryUpload = ({ onUpload }) => {
   const [file, setFile] = useState(null);
   const [loading, setLoading] = useState(false);
   const [images, setImages] = useState([]);
 
-  // Fetch existing uploaded images on component mount
   useEffect(() => {
     fetchImages();
   }, []);
 
   const fetchImages = async () => {
     try {
-      const res = await axios.get("http://localhost:5000/api/media");
+      const res = await api.get("/media");
       setImages(res.data);
     } catch (err) {
       console.error("Error fetching images:", err);
     }
+  };
+
+  const getFullUrl = (path) => {
+    if (!path) return "";
+    if (path.startsWith("http")) return path;
+    return `${API}${path}`;
   };
 
   const handleSubmit = async (e) => {
@@ -29,11 +35,11 @@ const GalleryUpload = ({ onUpload }) => {
 
     setLoading(true);
     try {
-      const res = await axios.post("http://localhost:5000/api/media/upload", formData, {
+      const res = await api.post("/media/upload", formData, {
         headers: { "Content-Type": "multipart/form-data" },
       });
       onUpload(res.data);
-      setImages([...images, res.data]); // add new uploaded image to table
+      setImages([...images, res.data]);
       alert("Uploaded successfully!");
     } catch (err) {
       console.error(err);
@@ -45,78 +51,63 @@ const GalleryUpload = ({ onUpload }) => {
   };
 
   const handleDelete = async (id) => {
-    if (!window.confirm("Are you sure you want to delete this image?")) return;
-
+    if (!window.confirm("Are you sure you want to delete this?")) return;
     try {
-      await axios.delete(`http://localhost:5000/api/media/${id}`);
-      setImages(images.filter((img) => img._id !== id)); 
+      await api.delete(`/media/${id}`);
+      setImages(images.filter((img) => img._id !== id));
       alert("Deleted successfully!");
     } catch (err) {
-      console.error(err);
-      alert("Delete failed. Please try again.");
+      alert("Delete failed.");
     }
   };
 
   return (
     <div>
-      {/* Upload Form */}
-      <form onSubmit={handleSubmit} className="mt-4 bg-light w-auto text-center p-2 rounded">
-        <input
-          type="file"
-          onChange={(e) => setFile(e.target.files[0])}
-          className="w-full"
-          disabled={loading}
+      <form onSubmit={handleSubmit} className="mt-4 bg-light text-center p-2 rounded">
+        <input 
+          type="file" 
+          onChange={(e) => setFile(e.target.files[0])} 
+          disabled={loading} 
+          className="form-control d-inline-block w-auto"
         />
-        <button
-          type="submit"
-          className="btn btn-primary ms-2"
-          disabled={loading}
-        >
+        <button type="submit" className="btn btn-primary ms-2" disabled={loading}>
           {loading ? "Uploading..." : "Upload"}
         </button>
       </form>
 
-      {/* Uploaded Images Table */}
       {images.length > 0 && (
-        <table className="table table-bordered table-striped mt-4">
+        <table className="table table-bordered table-striped mt-4 align-middle">
           <thead className="table-dark">
             <tr>
               <th>Preview</th>
               <th>File Name</th>
-              <th>Actions</th>
+              <th className="text-center">Actions</th>
             </tr>
           </thead>
           <tbody>
-              {images.map((img) => (
-                <tr key={img._id}>
-                  <td>
-                    {img.type === "image" ? (
-                      <img
-                        src={`http://localhost:5000${img.src}`}
-                        alt="uploaded"
-                        width="60" height="60"
-                        className="rounded"
-                      />
-                    ) : (
-                      <video width="100" controls>
-                        <source src={`http://localhost:5000${img.src}`} type="video/mp4" />
-                        Your browser does not support the video tag.
-                      </video>
-                    )}
-                  </td>
-                  <td>{img.src.split("/").pop()}</td>
-                  <td>
-                    <button
-                      className="btn btn-danger btn-sm"
-                      onClick={() => handleDelete(img._id)}
-                    >
-                      <i className="">Delete</i>
-                    </button>
-                  </td>
-                </tr>
-              ))}
+            {images.map((img) => (
+              <tr key={img._id}>
+                <td>
+                  {img.type === "image" ? (
+                    <img src={getFullUrl(img.src)} alt="uploaded" width="60" height="60" className="rounded" />
+                  ) : (
+                    <video width="100" src={getFullUrl(img.src)} />
+                  )}
+                </td>
+                <td className="text-break">{img.src.split("/").pop()}</td>
+                <td className="text-center">
+                  <button 
+                    className="btn btn-danger btn-sm" 
+                    onClick={() => handleDelete(img._id)}
+                    title="Delete"
+                  >
+                    {/* Trash Icon */}
+                    <i className="bi bi-trash"></i> 
+                  </button>
+                </td>
+              </tr>
+            ))}
           </tbody>
-
         </table>
       )}
     </div>

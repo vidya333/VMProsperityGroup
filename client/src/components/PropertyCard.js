@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { API } from '../config';
 import './PropertyCard.css'; 
 import { Link } from 'react-router-dom';
 
@@ -24,18 +25,29 @@ const formatPrice = (value) => {
 const PropertyCard = ({ property }) => {
   const { title, location, price, description, imageUrl, images, brokerEmail, brokerPhone, rent, type } = property;
 
-  // Combine multiple images or fall back to single imageUrl
-  const imgArray = Array.isArray(images) && images.length > 0 ? images : (imageUrl ? [imageUrl] : []);
+  // --- START SMART PATH LOGIC ---
+  const getFullUrl = (path) => {
+    if (!path) return "";
+    // If it's a Cloudinary link (starts with http), return as is
+    if (path.startsWith("http")) return path;
+    // Otherwise, append the local backend URL for old relative paths
+    return `${API}${path}`;
+  };
+
+  // Combine images and map them through the Smart Path helper
+  const rawImgArray = Array.isArray(images) && images.length > 0 ? images : (imageUrl ? [imageUrl] : []);
+  const imgArray = rawImgArray.map(img => getFullUrl(img));
+  // --- END SMART PATH LOGIC ---
+
   const [currentIndex, setCurrentIndex] = useState(0);
 
-  // Auto-slide effect
   useEffect(() => {
     if (imgArray.length > 1) {
       const interval = setInterval(() => {
         setCurrentIndex((prevIndex) => (prevIndex + 1) % imgArray.length);
-      }, 3000); // slide every 3 seconds
+      }, 3000);
 
-      return () => clearInterval(interval); // cleanup on unmount
+      return () => clearInterval(interval);
     }
   }, [imgArray.length]);
 
@@ -43,11 +55,10 @@ const PropertyCard = ({ property }) => {
     <div className="property-card">
       <Link to={`/property/${property._id}`} className='text-decoration-none'>
         
-        {/* Image slider */}
         <div className="image-slider">
+          {/* Now uses the processed imgArray with correct URLs */}
           <img src={imgArray[currentIndex]} alt={title} className="property-image" />
 
-          {/* Pagination dots */}
           <div className="dots">
             {imgArray.map((_, index) => (
               <span 

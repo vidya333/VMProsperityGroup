@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
-import axios from "axios";
+import api from "../api"; // Using your custom api utility
+import { API } from '../config';
 
 const PropertyTable = ({ onEdit }) => {
   const [properties, setProperties] = useState([]);
@@ -13,7 +14,8 @@ const PropertyTable = ({ onEdit }) => {
 
   const fetchProperties = async () => {
     try {
-      const res = await axios.get("http://localhost:5000/api/properties");
+      // Replaced direct axios with api instance
+      const res = await api.get("/properties");
       setProperties(res.data);
     } catch (error) {
       console.error("Error fetching properties:", error);
@@ -23,11 +25,19 @@ const PropertyTable = ({ onEdit }) => {
   const handleDelete = async (id) => {
     if (!window.confirm("Are you sure you want to delete this property?")) return;
     try {
-      await axios.delete(`http://localhost:5000/api/properties/${id}`);
+      // Replaced direct axios with api instance
+      await api.delete(`/properties/${id}`);
       setProperties((prev) => prev.filter((p) => p._id !== id));
     } catch (error) {
       console.error("Error deleting property:", error);
     }
+  };
+
+  // Helper to handle both Cloudinary and Local paths for the table preview
+  const getFullUrl = (path) => {
+    if (!path) return "";
+    if (path.startsWith("http")) return path; 
+    return `${API}${path}`; 
   };
 
   // Filter properties based on search term
@@ -79,7 +89,7 @@ const PropertyTable = ({ onEdit }) => {
               <th>Rent</th>
               <th>Type</th>
               <th>Description</th>
-              <th>Image File</th>
+              <th>Image Preview</th>
               <th>Broker Name</th>
               <th>Broker Email</th>
               <th>Broker Phone</th>
@@ -100,9 +110,10 @@ const PropertyTable = ({ onEdit }) => {
                     {property.description}
                   </td>
                   <td>
-                    {property.imageUrl ? (
+                    {/* Fixed to handle hybrid image paths */}
+                    {property.imageUrl || (property.images && property.images.length > 0) ? (
                       <img
-                        src={property.imageUrl}
+                        src={getFullUrl(property.imageUrl || property.images[0])}
                         alt="main"
                         style={{ width: "50px", height: "50px", objectFit: "cover" }}
                       />
@@ -111,7 +122,7 @@ const PropertyTable = ({ onEdit }) => {
                     )}
                   </td>
                   <td>{property.brokerName}</td>
-                  <td style={{ maxWidth: "200px", whiteSpace: "normal" }}>
+                  <td style={{ maxWidth: "150px", whiteSpace: "normal",overflowX:"scroll" }}>
                     {property.brokerEmail}
                   </td>
                   <td>{property.brokerPhone}</td>

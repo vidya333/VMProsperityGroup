@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
-import axios from "axios";
+import api from "../api"; 
+import { API } from '../config';
 import Gallery from "../components/Gallery";
 import OurPromise from "../components/OurPromise";
 
@@ -11,16 +12,34 @@ function GalleryPage() {
   }, []);
 
   const fetchMedia = async () => {
-    const res = await axios.get("http://localhost:5000/api/media");
-    setItems(res.data);
+    try {
+      const res = await api.get("/media");
+      
+      // Smart Path Helper: Fixes old local paths but keeps Cloudinary URLs
+      const processedItems = res.data.map((item) => {
+        let finalSrc = item.src;
+
+        // If the path DOES NOT start with http, it's an old local path
+        if (item.src && !item.src.startsWith("http")) {
+          // Point to your local backend (or live Render backend) for the file
+          const backendUrl = `${API}`; 
+          finalSrc = `${backendUrl}${item.src}`;
+        }
+
+        return { ...item, src: finalSrc };
+      });
+
+      setItems(processedItems);
+    } catch (error) {
+      console.error("Error fetching gallery media:", error);
+    }
   };
 
-  
-
   return (
-    <div className="container-fluid  pt-5">
+    <div className="container-fluid pt-5">
+      {/* Items now have correct full URLs regardless of where they are stored */}
       <Gallery items={items} />
-      <OurPromise/>
+      <OurPromise />
     </div>
   );
 }

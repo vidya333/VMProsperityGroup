@@ -16,6 +16,89 @@ const getFullUrl = (path) => {
   return `${API}${path}`; 
 };
 
+function MiniProjectLoader() {
+  const [seconds, setSeconds] = useState(0);
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setSeconds((s) => s + 1);
+    }, 1000);
+
+    return () => clearInterval(timer);
+  }, []);
+
+  return (
+    <section className="container my-5 d-flex justify-content-center align-items-center">
+      <div
+        className="position-relative text-center px-4 py-4"
+        style={{
+          width: "100%",
+          maxWidth: "360px",
+          borderRadius: "28px",
+          background: "rgba(255,255,255,0.75)",
+          backdropFilter: "blur(18px)",
+          WebkitBackdropFilter: "blur(18px)",
+          border: "1px solid rgba(255,255,255,0.3)",
+          
+        }}
+      >
+        {/* animated circles */}
+        <div className="d-flex justify-content-center gap-2 mb-3">
+          {[0, 1, 2].map((i) => (
+            <span
+              key={i}
+              style={{
+                width: "12px",
+                height: "12px",
+                borderRadius: "50%",
+                background: "linear-gradient(135deg, #ff7a00, #ffb347)",
+                animation: "loaderBounce 1.4s infinite ease-in-out",
+                animationDelay: `${i * 0.15}s`,
+              }}
+            />
+          ))}
+        </div>
+
+        <h5 className="fw-semibold mb-1">
+          Loading Properties & Projects
+        </h5>
+
+        <p
+          className="text-muted mb-3"
+          style={{ fontSize: "14px" }}
+        >
+          First visit might take few seconds...
+        </p>
+
+        {/* minimal progress */}
+        <div
+          style={{
+            height: "5px",
+            borderRadius: "999px",
+            background: "#ececec",
+            overflow: "hidden",
+          }}
+        >
+          <div
+            style={{
+              height: "100%",
+              width: `${Math.min(seconds * 5, 90)}%`,
+              borderRadius: "999px",
+              background:
+                "linear-gradient(90deg, #db6f0a, #dd7119)",
+              transition: "width 1s ease",
+            }}
+          />
+        </div>
+
+        <small className="text-muted d-block mt-2">
+          {seconds}s elapsed
+        </small>
+      </div>
+    </section>
+  );
+}
+
 export default function ProjectCard() {
   const [projects, setProjects] = useState([]);
   const [showModal, setShowModal] = useState(false);
@@ -23,15 +106,31 @@ export default function ProjectCard() {
   const [prefillMessage, setPrefillMessage] = useState("");
 
   useEffect(() => {
-    // 2. Use api.get instead of axios.get
     api.get("/projects")
       .then((res) => setProjects(res.data))
       .catch((err) => console.error("Error fetching projects:", err));
   }, []);
 
+  // testing loader
+  // useEffect(() => {
+  // const fetchProjects = async () => {
+  //   try {
+  //     await new Promise((resolve) =>
+  //       setTimeout(resolve, 15000)
+  //     );
+
+  //     const res = await api.get("/projects");
+  //     setProjects(res.data);
+  //   } catch (err) {
+  //     console.error("Error fetching projects:", err);
+  //   }
+  // };
+  // fetchProjects();
+  // }, []);
+
   if (projects.length === 0) {
-    return <div className="text-center py-5">Loading projects...</div>;
-  }
+  return <MiniProjectLoader />;
+}
 
   const handleBrochureClick = (brochureUrl, projectTitle) => {
     setSelectedBrochure(getFullUrl(brochureUrl)); // Store full URL
